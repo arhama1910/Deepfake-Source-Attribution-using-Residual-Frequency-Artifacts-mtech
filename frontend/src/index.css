@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: Georgia, 'Times New Roman', Times, serif;
+  --color-background: #F7F6F0;
+  --color-foreground: #083C33;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #083C33;
+  --color-popover: #FFFFFF;
+  --color-popover-foreground: #083C33;
+  --color-primary: #0D4F43;
+  --color-primary-foreground: #FFFFFF;
+  --color-secondary: #D9DED4;
+  --color-secondary-foreground: #083C33;
+  --color-muted: #EBF0E6;
+  --color-muted-foreground: #3D5A52;
+  --color-accent: #125B4D;
+  --color-accent-foreground: #FFFFFF;
+  --color-destructive: #9E3A3A;
+  --color-destructive-foreground: #FFFFFF;
+  --color-border: #D9DED4;
+  --color-input: #E2E7DE;
+  --color-ring: #0D4F43;
+}
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --bg-primary: #F7F6F0;
+    --bg-card: #FFFFFF;
+    --bg-card-hover: #FAFCF8;
+    --accent-forest: #0D4F43;
+    --accent-emerald: #125B4D;
+    --accent-dark: #083C33;
+    --accent-sage: #D9DED4;
+    --accent-sage-light: #EBF0E6;
+    --border-subtle: #D9DED4;
+  }
+
+  body {
+    background-color: var(--bg-primary);
+    color: #083C33;
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow-x: hidden;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', 'Fira Code', Menlo, Monaco, Consolas, monospace;
+  }
+
+  /* Headings typography: Georgia font all over the headings only */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: Georgia, 'Times New Roman', Times, serif;
+  }
+
+  .font-serif {
+    font-family: Georgia, 'Times New Roman', Times, serif;
+  }
+}
+
+
+/* Global Container Specification */
+.site-container,
+.navbar-inner {
+  max-width: 1320px;
+  width: min(1320px, calc(100% - 48px));
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@media (max-width: 640px) {
+  .site-container,
+  .navbar-inner {
+    width: calc(100% - 32px);
+  }
+}
+
+/* Custom clinical & research laboratory styling */
+.glass-panel {
+  background: #FFFFFF;
+  border: 1px solid #D9DED4;
+  box-shadow: 0 4px 20px -2px rgba(13, 79, 67, 0.05);
+}
+
+.glass-panel-hover:hover {
+  border-color: #0D4F43;
+  box-shadow: 0 8px 30px -4px rgba(13, 79, 67, 0.08);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.forensic-grid {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(13, 79, 67, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(13, 79, 67, 0.035) 1px, transparent 1px);
+}
+
+/* Deep forest section styling matching reference */
+.deep-forest-panel {
+  background: #083C33;
+  color: #F7F6F0;
+}
+
+.sage-pill {
+  background: #D9DED4;
+  color: #083C33;
+}
+
+/* Scanning line animation with subtle emerald tone */
+@keyframes scanline {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(1000%);
+  }
+}
+
+.animate-scan {
+  animation: scanline 4s linear infinite;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F7F6F0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D9DED4;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #0D4F43;
+}
