@@ -3,7 +3,7 @@ import sys
 import hashlib
 import argparse
 from pathlib import Path
-from typing import Dict, List, Tuple, Set, Any
+from typing import Dict, List, Tuple, Set, Any, Optional
 from collections import defaultdict
 
 import cv2

@@ -373,6 +373,8 @@ async def analyze_video_endpoint(
                 "fps": vid_meta["fps"],
                 "total_frames": vid_meta["total_frames"],
                 "sampled_frames_count": len(sampled_frames),
+                "face_detected": analysis_record.face_detected,
+                "face_count": analysis_record.face_count,
                 "status": "completed",
                 "created_at": analysis_record.created_at.isoformat(),
                 "visual_artifacts": {
@@ -380,6 +382,21 @@ async def analyze_video_endpoint(
                     "residual": primary_frame["residual_url"],
                     "fft": primary_frame["fft_url"],
                     "dct": primary_frame["dct_url"]
+                },
+                "frequency_metrics": {
+                    "low_frequency_energy": temporal_summary["mean_low_freq_energy"],
+                    "mid_frequency_energy": temporal_summary["mean_mid_freq_energy"],
+                    "high_frequency_energy": temporal_summary["mean_high_freq_energy"],
+                    "high_frequency_ratio": temporal_summary["mean_high_freq_ratio"],
+                    "spectral_entropy": temporal_summary["mean_spectral_entropy"],
+                    "dct_total_energy": temporal_summary["mean_dct_total_energy"],
+                    "dct_high_frequency_ratio": temporal_summary["mean_dct_high_freq_ratio"],
+                    "residual_variance": temporal_summary["mean_residual_variance"],
+                    "radial_profile": temporal_summary.get("radial_profile", [])
+                },
+                "residual_metrics": {
+                    "residual_variance": temporal_summary["mean_residual_variance"],
+                    "filter_type": "SRM 3x3 Edge"
                 },
                 "temporal_metrics": temporal_summary,
                 "frames": sampled_frames,
@@ -418,7 +435,7 @@ def get_analysis_status(analysis_id: str, db: Session = Depends(get_db)):
     }
 
 @router.get("/analysis/{analysis_id}")
-def get_analysis_by_id(analysis_id: str, db: Session = Depends(get_db)):
+async def get_analysis_by_id(analysis_id: str, db: Session = Depends(get_db)):
     """Fetch complete analysis record and artifacts by ID."""
     record = db.query(Analysis).filter(Analysis.id == analysis_id).first()
     if not record:
@@ -455,6 +472,61 @@ def get_analysis_by_id(analysis_id: str, db: Session = Depends(get_db)):
             "fft_url": f.frame_fft_url,
             "dct_url": f.frame_dct_url
         })
+
+    temporal_metrics = None
+    if record.media_type == "video" and frames_list:
+        hf_vals = [f["high_frequency_ratio"] for f in frames_list]
+        ent_vals = [f["spectral_entropy"] for f in frames_list]
+        if len(hf_vals) > 1:
+            temporal_jitter = float(np.std(np.diff(hf_vals)))
+            entropy_variance = float(np.var(ent_vals))
+            temporal_consistency_score = max(0.0, 1.0 - (temporal_jitter * 4.0))
+        else:
+            temporal_jitter = 0.0
+            entropy_variance = 0.0
+            temporal_consistency_score = 1.0
+        temporal_metrics = {
+            "sampled_count": len(frames_list),
+            "temporal_jitter": round(temporal_jitter, 5),
+            "entropy_variance": round(entropy_variance, 5),
+            "temporal_consistency_score": round(temporal_consistency_score, 4),
+            "mean_high_freq_ratio": round(float(np.mean(hf_vals)), 4),
+            "mean_spectral_entropy": round(float(np.mean(ent_vals)), 4)
+        }
+
+    frequency_metrics_payload = {
+        "low_frequency_energy": freq.low_frequency_energy if freq else 0.0,
+        "mid_frequency_energy": freq.mid_frequency_energy if freq else 0.0,
+        "high_frequency_energy": freq.high_frequency_energy if freq else 0.0,
+        "high_frequency_ratio": freq.high_frequency_ratio if freq else 0.0,
+        "spectral_entropy": freq.spectral_entropy if freq else 0.0,
+        "dct_total_energy": freq.dct_total_energy if freq else 0.0,
+        "dct_high_frequency_ratio": freq.dct_high_frequency_ratio if freq else 0.0,
+        "residual_variance": freq.residual_variance if freq and freq.residual_variance is not None else 0.0,
+        "radial_profile": radial_prof
+    }
+    residual_metrics_payload = {
+        "residual_variance": freq.residual_variance if freq and freq.residual_variance is not None else 0.0
+    }
+    prediction_payload = {
+        "model_name": pred.model_name if pred else None,
+        "model_version": pred.model_version if pred else None,
+        "model_status": pred.model_status if pred else "not_loaded",
+        "is_synthetic": pred.is_synthetic if pred else None,
+        "synthetic_probability": pred.synthetic_probability if pred else None,
+        "source_class": pred.source_class if pred else "Model Not Loaded",
+        "source_confidence": pred.source_confidence if pred else None,
+        "class_probabilities": class_probs
+    } if pred else None
+
+    evidence_dict = {
+        "media_type": record.media_type,
+        "prediction": prediction_payload or {"model_status": "not_loaded"},
+        "frequency_metrics": frequency_metrics_payload,
+        "residual_metrics": residual_metrics_payload,
+        "temporal_metrics": temporal_metrics or {}
+    }
+    explanation_text = await llm_service.generate_explanation(evidence_dict)
         
     return {
         "success": True,
@@ -477,30 +549,11 @@ def get_analysis_by_id(analysis_id: str, db: Session = Depends(get_db)):
                 "fft": record.fft_url,
                 "dct": record.dct_url
             },
-            "frequency_metrics": {
-                "low_frequency_energy": freq.low_frequency_energy if freq else 0.0,
-                "mid_frequency_energy": freq.mid_frequency_energy if freq else 0.0,
-                "high_frequency_energy": freq.high_frequency_energy if freq else 0.0,
-                "high_frequency_ratio": freq.high_frequency_ratio if freq else 0.0,
-                "spectral_entropy": freq.spectral_entropy if freq else 0.0,
-                "dct_total_energy": freq.dct_total_energy if freq else 0.0,
-                "dct_high_frequency_ratio": freq.dct_high_frequency_ratio if freq else 0.0,
-                "residual_variance": freq.residual_variance if freq and freq.residual_variance is not None else 0.0,
-                "radial_profile": radial_prof
-            } if freq else {},
-            "residual_metrics": {
-                "residual_variance": freq.residual_variance if freq and freq.residual_variance is not None else 0.0
-            } if freq else {},
-            "prediction": {
-                "model_name": pred.model_name if pred else None,
-                "model_version": pred.model_version if pred else None,
-                "model_status": pred.model_status if pred else "not_loaded",
-                "is_synthetic": pred.is_synthetic if pred else None,
-                "synthetic_probability": pred.synthetic_probability if pred else None,
-                "source_class": pred.source_class if pred else "Model Not Loaded",
-                "source_confidence": pred.source_confidence if pred else None,
-                "class_probabilities": class_probs
-            } if pred else None,
-            "frames": frames_list
+            "frequency_metrics": frequency_metrics_payload if freq else {},
+            "residual_metrics": residual_metrics_payload if freq else {},
+            "temporal_metrics": temporal_metrics,
+            "prediction": prediction_payload,
+            "frames": frames_list,
+            "explanation": explanation_text
         }
     }

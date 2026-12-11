@@ -7,22 +7,29 @@ import { Activity, BarChart2 } from 'lucide-react';
 import type { FrequencyMetrics, ResidualMetrics } from '../../types/forensics';
 
 interface FrequencyChartsProps {
-  freqMetrics: FrequencyMetrics;
+  freqMetrics?: FrequencyMetrics | null;
   residualMetrics?: ResidualMetrics;
 }
 
 export const FrequencyCharts: React.FC<FrequencyChartsProps> = ({ freqMetrics, residualMetrics }) => {
+  const lowEnergy = freqMetrics?.low_frequency_energy ?? 0;
+  const midEnergy = freqMetrics?.mid_frequency_energy ?? 0;
+  const highEnergy = freqMetrics?.high_frequency_energy ?? 0;
+  const spectralEntropy = freqMetrics?.spectral_entropy ?? 0;
+  const dctHighFreqRatio = freqMetrics?.dct_high_frequency_ratio ?? 0;
+  const highFreqRatio = freqMetrics?.high_frequency_ratio ?? 0;
+
   // Format radial frequency data for Recharts
-  const radialData = (freqMetrics.radial_profile || []).map((val, idx) => ({
+  const radialData = (freqMetrics?.radial_profile || []).map((val, idx) => ({
     radius: `${idx}`,
     energy: Number(val.toFixed(3)),
   }));
 
   // Frequency bands data
   const bandsData = [
-    { name: 'Low Freq', value: Number((freqMetrics.low_frequency_energy * 100).toFixed(1)), color: '#0D4F43' },
-    { name: 'Mid Freq', value: Number((freqMetrics.mid_frequency_energy * 100).toFixed(1)), color: '#2A6E5F' },
-    { name: 'High Freq', value: Number((freqMetrics.high_frequency_energy * 100).toFixed(1)), color: '#8C5E58' },
+    { name: 'Low Freq', value: Number((lowEnergy * 100).toFixed(1)), color: '#0D4F43' },
+    { name: 'Mid Freq', value: Number((midEnergy * 100).toFixed(1)), color: '#2A6E5F' },
+    { name: 'High Freq', value: Number((highEnergy * 100).toFixed(1)), color: '#8C5E58' },
   ];
 
   return (
@@ -109,7 +116,7 @@ export const FrequencyCharts: React.FC<FrequencyChartsProps> = ({ freqMetrics, r
           <div className="bg-white rounded-2xl p-3.5 border border-[#D9DED4] shadow-sm space-y-1">
             <span className="text-[10px] text-[#3D5A52] font-mono block">Spectral Entropy</span>
             <p className="text-base font-bold text-[#0D4F43] font-mono">
-              {freqMetrics.spectral_entropy.toFixed(3)} <span className="text-[10px] text-[#3D5A52] font-normal">bits</span>
+              {spectralEntropy.toFixed(3)} <span className="text-[10px] text-[#3D5A52] font-normal">bits</span>
             </p>
             <p className="text-[10px] text-[#3D5A52]">Power spectrum dispersion</p>
           </div>
@@ -117,7 +124,7 @@ export const FrequencyCharts: React.FC<FrequencyChartsProps> = ({ freqMetrics, r
           <div className="bg-white rounded-2xl p-3.5 border border-[#D9DED4] shadow-sm space-y-1">
             <span className="text-[10px] text-[#3D5A52] font-mono block">DCT High-Freq Ratio</span>
             <p className="text-base font-bold text-[#083C33] font-mono">
-              {(freqMetrics.dct_high_frequency_ratio * 100).toFixed(1)}%
+              {(dctHighFreqRatio * 100).toFixed(1)}%
             </p>
             <p className="text-[10px] text-[#3D5A52]">High diagonal basis</p>
           </div>
@@ -125,7 +132,7 @@ export const FrequencyCharts: React.FC<FrequencyChartsProps> = ({ freqMetrics, r
           <div className="bg-white rounded-2xl p-3.5 border border-[#D9DED4] shadow-sm space-y-1">
             <span className="text-[10px] text-[#3D5A52] font-mono block">SRM Noise Variance</span>
             <p className="text-base font-bold text-[#0D4F43] font-mono">
-              {residualMetrics?.residual_variance?.toFixed(4) ?? '0.0420'}
+              {residualMetrics?.residual_variance?.toFixed(4) ?? '0.0000'}
             </p>
             <p className="text-[10px] text-[#3D5A52]">High-pass noise energy</p>
           </div>
@@ -133,7 +140,7 @@ export const FrequencyCharts: React.FC<FrequencyChartsProps> = ({ freqMetrics, r
           <div className="bg-white rounded-2xl p-3.5 border border-[#D9DED4] shadow-sm space-y-1">
             <span className="text-[10px] text-[#3D5A52] font-mono block">FFT HF Ratio</span>
             <p className="text-base font-bold text-[#083C33] font-mono">
-              {(freqMetrics.high_frequency_ratio * 100).toFixed(1)}%
+              {(highFreqRatio * 100).toFixed(1)}%
             </p>
             <p className="text-[10px] text-[#3D5A52]">r &ge; 0.6 r_max</p>
           </div>

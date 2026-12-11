@@ -224,3 +224,45 @@ def test_explanation_endpoint_uses_real_evidence():
     assert "Forensic Preprocessing" in explanation
     assert "Research Demo Mode" in explanation or "unavailable" in explanation.lower()
     assert "Forensic Disclaimer" in explanation
+
+# ==============================================================================
+# 8. VIDEO ENDPOINT, HISTORY DETAIL, PDF REPORT & DELETE REGRESSION TESTS
+# ==============================================================================
+def test_video_endpoint_history_report_and_delete():
+    vid_path = create_synthetic_test_video(num_frames=8, width=128, height=128)
+    try:
+        with open(vid_path, "rb") as f:
+            files = {"file": ("regression_vid.mp4", f, "video/mp4")}
+            res = client.post("/api/v1/analyze/video", files=files, data={"num_frames": "8", "analysis_mode": "full"})
+        assert res.status_code == 200
+        data = res.json()["data"]
+        analysis_id = data["id"]
+
+        # Verify video response includes frequency_metrics & residual_metrics for FrequencyCharts
+        assert "frequency_metrics" in data
+        assert "radial_profile" in data["frequency_metrics"]
+        assert "residual_metrics" in data
+        assert "temporal_metrics" in data
+        assert "explanation" in data and len(data["explanation"]) > 0
+
+        # Verify GET /api/v1/analysis/{id} returns explanation & temporal_metrics for History -> ResultsDashboard
+        get_res = client.get(f"/api/v1/analysis/{analysis_id}")
+        assert get_res.status_code == 200
+        get_data = get_res.json()["data"]
+        assert "explanation" in get_data and len(get_data["explanation"]) > 0
+        assert "temporal_metrics" in get_data and get_data["temporal_metrics"] is not None
+        assert "frequency_metrics" in get_data
+
+        # Verify PDF report downloads cleanly
+        rep_res = client.get(f"/api/v1/analysis/{analysis_id}/report")
+        assert rep_res.status_code == 200
+        assert rep_res.headers.get("content-type", "").startswith("application/pdf")
+        assert rep_res.content[:4] == b"%PDF"
+
+        # Verify DELETE cleans up the record
+        del_res = client.delete(f"/api/v1/analysis/{analysis_id}")
+        assert del_res.status_code == 200
+        assert client.get(f"/api/v1/analysis/{analysis_id}").status_code == 404
+    finally:
+        if vid_path.exists():
+            vid_path.unlink()

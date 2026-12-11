@@ -2,13 +2,13 @@ import React from 'react';
 import { Sparkles, AlertCircle } from 'lucide-react';
 
 interface ExplainabilityCardProps {
-  explanation: string;
+  explanation?: string | null;
   modelVersion?: string;
 }
 
 export const ExplainabilityCard: React.FC<ExplainabilityCardProps> = ({ explanation, modelVersion }) => {
   // Format markdown-like bold and headers from the explanation
-  const paragraphs = explanation.split('\n\n');
+  const paragraphs = (explanation || 'Forensic explanation is currently unavailable for this record.').split('\n\n');
 
   return (
     <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#D9DED4] shadow-sm space-y-6">

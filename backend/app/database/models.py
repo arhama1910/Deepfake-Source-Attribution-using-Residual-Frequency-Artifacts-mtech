@@ -41,7 +41,7 @@ class Prediction(Base):
     analysis_id = Column(String(36), ForeignKey("analyses.id", ondelete="CASCADE"), nullable=False, unique=True)
     is_synthetic = Column(Boolean, nullable=True)
     synthetic_probability = Column(Float, nullable=True)
-    source_class = Column(String(50), nullable=True)  # Real, StyleGAN2, StyleGAN3, ProGAN, Stable Diffusion, Latent Diffusion, Midjourney
+    source_class = Column(String(120), nullable=True)  # Real, StyleGAN2, StyleGAN3, ProGAN, Stable Diffusion, Latent Diffusion, Midjourney
     source_confidence = Column(Float, nullable=True)
     class_probabilities = Column(Text, nullable=True)  # JSON dictionary of all class logits/probs
     model_name = Column(String(100), default="DeepTrace-SpatialFreq-ViT")

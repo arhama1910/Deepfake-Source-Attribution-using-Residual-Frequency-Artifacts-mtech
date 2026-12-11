@@ -35,6 +35,7 @@ def compute_dct_metrics(dct_coeffs: np.ndarray) -> Dict[str, float]:
             "dct_total_energy": 0.0,
             "dct_low_freq_energy": 0.0,
             "dct_high_freq_ratio": 0.0,
+            "dct_high_frequency_ratio": 0.0,
             "dct_coefficient_variance": 0.0
         }
     
